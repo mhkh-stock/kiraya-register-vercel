@@ -7,6 +7,34 @@
   {
    "source": "/health",
    "destination": "/api/health"
+  },
+  {
+   "source": "/login",
+   "destination": "/login.html"
+  },
+  {
+   "source": "/chat",
+   "destination": "/chat.html"
+  },
+  {
+   "source": "/notifications",
+   "destination": "/notifications.html"
+  },
+  {
+   "source": "/owner",
+   "destination": "/owner.html"
+  },
+  {
+   "source": "/tenancy",
+   "destination": "/tenancy.html"
+  },
+  {
+   "source": "/tenant",
+   "destination": "/tenant.html"
+  },
+  {
+   "source": "/((?!api(?:/|$)|health$).*)",
+   "destination": "/index.html"
   }
  ],
  "headers": [
