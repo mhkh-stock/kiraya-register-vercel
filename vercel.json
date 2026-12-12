@@ -33,6 +33,10 @@
    "destination": "/tenant.html"
   },
   {
+   "source": "/favicon.ico",
+   "destination": "/favicon.svg"
+  },
+  {
    "source": "/((?!api(?:/|$)|health$).*)",
    "destination": "/index.html"
   },

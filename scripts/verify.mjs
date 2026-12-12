@@ -1,9 +1,9 @@
 // Build-time verification for Vercel (Kiraya Register): required files,
 // Vercel config, package scripts, JS syntax, migrations, no secrets,
 // credit-safe polling guards present. Runs as `npm run build` - the Vercel build command,
-// so no build-command override is needed. Binary public assets
-// (public/bg.jpg, public/favicon.ico) are uploaded separately and are
-// intentionally NOT required here.
+// so no build-command override is needed. Public assets are text-only
+// (favicon.svg, CSS gradient): binary bg.jpg/favicon.ico were never in
+// the repo and 404'd live, so they must never be referenced again.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -29,6 +29,8 @@ const required = [
   'public/chat-badge.js',
   'public/photo-shrink.js',
   'public/styles.css',
+  'public/favicon.svg',
+  'public/robots.txt',
   'lib/core.mjs',
   'lib/store-pg.mjs',
   'lib/db.mjs',
@@ -175,6 +177,14 @@ try {
     console.error('lib/db.mjs: auto-migrate ensureSchema/_schema_seed missing'); failed = true;
   }
 } catch (e) { console.error('schema-sql check failed: ' + e.message); failed = true; }
+
+// No references to binary assets that are not in the repo (live 404s).
+for (const f of files.filter((x) => x.includes('/public/') && /\.(html|css|js)$/.test(x))) {
+  const text = fs.readFileSync(f, 'utf8');
+  if (/url\(\s*['"]?\/bg\.jpg/.test(text) || /href="\/favicon\.ico"/.test(text)) {
+    console.error('DEAD BINARY ASSET REFERENCE in ' + path.relative(DIR, f)); failed = true;
+  }
+}
 
 if (failed) process.exit(1);
 console.log('verify: OK (' + migrations.length + ' migration(s), no secrets, credit guards present)');

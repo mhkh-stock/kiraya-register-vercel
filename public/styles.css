@@ -1,5 +1,6 @@
-/* Kiraya Register — warm frosted-glass panels over a blurred warm
-   living-room photo, black pill buttons, green success accents.
+/* Kiraya Register — warm frosted-glass panels over a warm gradient
+   (the old /bg.jpg photo was never in the repo, so it 404'd live;
+   a CSS gradient needs no binary asset), black pill buttons.
    One shared stylesheet for every page (home, login, owner, tenant,
    tenancy, notifications, chat). */
 * { box-sizing: border-box; }
@@ -7,7 +8,7 @@ html { scroll-padding-top: 96px; }
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: #ab8663 url("/bg.jpg") center / cover fixed;
+  background: linear-gradient(160deg, #c9a87c 0%, #ab8663 45%, #7c5a3a 100%) fixed;
   color: #2b2118;
   line-height: 1.5;
   min-height: 100vh;
