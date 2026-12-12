@@ -68,3 +68,19 @@ npm run build   # file/syntax/secret/routing verification (Vercel build)
   is in-app only.
 - Identity/ownership are never verified by the app; legal lines are
   general information, not legal advice.
+
+## Updates
+
+This app checks for updates automatically: `public/update.js` compares its
+`APP_VERSION` against `public/version.json` on load and every 30 minutes,
+and shows an "Update now" banner when a newer version is live. A small
+version chip in the bottom-right corner also lets users check manually.
+
+On every push, bump the version in all three places so they stay in sync:
+
+1. `public/version.json` — `version` (and `buildDate` / `notes`)
+2. `public/update.js` — `APP_VERSION`
+3. `package.json` — `version`
+
+Pushing to GitHub (`main`) auto-deploys on Vercel; once the deploy is live,
+users on the old version get the update banner and can update in one tap.
