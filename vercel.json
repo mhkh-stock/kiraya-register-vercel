@@ -35,6 +35,10 @@
   {
    "source": "/((?!api(?:/|$)|health$).*)",
    "destination": "/index.html"
+  },
+  {
+   "source": "/api/(.*)",
+   "destination": "/api/index"
   }
  ],
  "headers": [
@@ -57,7 +61,7 @@
   }
  ],
  "functions": {
-  "api/[...path].mjs": {
+  "api/index.mjs": {
    "maxDuration": 60
   }
  }

@@ -317,6 +317,26 @@ check('master reinstate ok', r.status === 200, r.data);
 }
 
 await pool.end();
+// Auto-migrate: ensureSchema on a fresh DB creates all tables (no seed:
+// zero users/houses by design), is idempotent, and is a no-op on a
+// hand-migrated DB.
+{
+  const { ensureSchema } = await import('./lib/db.mjs');
+  const { newDb } = await import('pg-mem');
+  const count = async (pool, t) => Number((await pool.query(`SELECT COUNT(*)::int AS c FROM ${t}`)).rows[0].c);
+  const db1 = newDb(); const { Pool: P1 } = db1.adapters.createPg(); const pool1 = new P1();
+  await ensureSchema((t, q) => pool1.query(t, q));
+  check('automigrate: tables created, zero users', await count(pool1, 'users') === 0 && await count(pool1, 'houses') === 0);
+  await ensureSchema((t, q) => pool1.query(t, q));
+  check('automigrate: re-run idempotent', await count(pool1, 'users') === 0);
+  await pool1.end();
+  const db2 = newDb(); const { Pool: P2 } = db2.adapters.createPg(); const pool2 = new P2();
+  await pool2.query(fs.readFileSync(path.join(DIR, 'db/migrations/20261211220000_init.sql'), 'utf8'));
+  await ensureSchema((t, q) => pool2.query(t, q));
+  check('automigrate: hand-migrated DB ok', await count(pool2, 'users') === 0);
+  await pool2.end();
+}
+
 console.log('\n' + passed + ' passed, ' + failures.length + ' failed.');
 if (failures.length) { for (const f of failures) console.log(' - ' + f); process.exit(1); }
 console.log('ALL TESTS PASS');

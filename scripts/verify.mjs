@@ -32,7 +32,9 @@ const required = [
   'lib/core.mjs',
   'lib/store-pg.mjs',
   'lib/db.mjs',
-  'api/[...path].mjs',
+  'api/index.mjs',
+  'lib/schema-sql.mjs',
+  'scripts/gen-schema-sql.mjs',
   'vercel.json',
   'package.json',
   'README.md',
@@ -48,12 +50,12 @@ for (const f of required) {
 
 // Vercel Function adapter: must exist and export the Node req/res handler
 // wired to the app's web-standard core handler.
-const adapterPath = path.join(DIR, 'api/[...path].mjs');
+const adapterPath = path.join(DIR, 'api/index.mjs');
 if (fs.existsSync(adapterPath)) {
   const adapter = fs.readFileSync(adapterPath, 'utf8');
   for (const needle of ['createHandler', 'export default']) {
     if (!adapter.includes(needle)) {
-      console.error('API ADAPTER BROKEN: api/[...path].mjs missing ' + needle); failed = true;
+      console.error('API ADAPTER BROKEN: api/index.mjs missing ' + needle); failed = true;
     }
   }
 }
@@ -71,9 +73,9 @@ else {
 // security headers this app relies on.
 try {
   const vc = JSON.parse(fs.readFileSync(path.join(DIR, 'vercel.json'), 'utf8'));
-  const fn = vc.functions && vc.functions['api/[...path].mjs'];
+  const fn = vc.functions && vc.functions['api/index.mjs'];
   if (!fn || !(fn.maxDuration > 0)) {
-    console.error('vercel.json: functions["api/[...path].mjs"].maxDuration missing'); failed = true;
+    console.error('vercel.json: functions["api/index.mjs"].maxDuration missing'); failed = true;
   }
   if (!Array.isArray(vc.regions) || !vc.regions.length) {
     console.error('vercel.json: regions missing'); failed = true;
@@ -81,6 +83,9 @@ try {
   const health = (vc.rewrites || []).some(
     (r) => r.source === '/health' && r.destination === '/api/health');
   if (!health) { console.error('vercel.json: /health -> /api/health rewrite missing'); failed = true; }
+  const apiRewrite = (vc.rewrites || []).some(
+    (r) => r.source === '/api/(.*)' && r.destination === '/api/index');
+  if (!apiRewrite) { console.error('vercel.json: /api/(.*) -> /api/index rewrite missing (multi-segment API routes would 404)'); failed = true; }
   const headerKeys = (vc.headers || []).flatMap((h) => (h.headers || []).map((x) => x.key));
   for (const key of ['X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy']) {
     if (!headerKeys.includes(key)) { console.error('vercel.json: security header missing: ' + key); failed = true; }
@@ -158,6 +163,18 @@ for (const f of files.filter((x) => x.includes('/public/') && x.endsWith('.js'))
     console.error('FIXED-INTERVAL POLLING in ' + path.relative(DIR, f) + ' - use adaptive setTimeout'); failed = true;
   }
 }
+
+// Auto-migrate SQL must stay idempotent (runs on every cold start).
+try {
+  const schemaSql = fs.readFileSync(path.join(DIR, 'lib/schema-sql.mjs'), 'utf8');
+  if (/CREATE TABLE (?!IF NOT EXISTS)/.test(schemaSql) || /CREATE (UNIQUE )?INDEX (?!IF NOT EXISTS)/.test(schemaSql)) {
+    console.error('lib/schema-sql.mjs: non-idempotent DDL (regenerate with scripts/gen-schema-sql.mjs)'); failed = true;
+  }
+  const dbJs = fs.readFileSync(path.join(DIR, 'lib/db.mjs'), 'utf8');
+  if (!dbJs.includes('ensureSchema') || !dbJs.includes('_schema_seed')) {
+    console.error('lib/db.mjs: auto-migrate ensureSchema/_schema_seed missing'); failed = true;
+  }
+} catch (e) { console.error('schema-sql check failed: ' + e.message); failed = true; }
 
 if (failed) process.exit(1);
 console.log('verify: OK (' + migrations.length + ' migration(s), no secrets, credit guards present)');
