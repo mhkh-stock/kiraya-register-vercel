@@ -1,0 +1,20 @@
+{
+ "name": "kiraya-register-vercel",
+ "version": "1.0.0",
+ "private": true,
+ "type": "module",
+ "description": "Kiraya Register on Vercel + Neon: static frontend + Functions + Vercel + Neon Database (Postgres), credit-safe adaptive chat polling.",
+ "engines": {
+  "node": ">=20"
+ },
+ "scripts": {
+  "build": "node scripts/verify.mjs",
+  "test": "node test.mjs"
+ },
+ "dependencies": {
+  "pg": "^8.13.0"
+ },
+ "devDependencies": {
+  "pg-mem": "^3.0.5"
+ }
+}
